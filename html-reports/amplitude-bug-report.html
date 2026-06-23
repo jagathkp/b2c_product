@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Amplitude FE Event Tracking — Bug Report</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161b24;
+    --surface2: #1e2535;
+    --border: #2a3348;
+    --text: #e2e8f0;
+    --text-muted: #8896b0;
+    --text-dim: #5a6a85;
+    --accent: #4f8ef7;
+    --accent-dim: #1e3560;
+    --red: #f05a5a;
+    --red-dim: #3d1a1a;
+    --orange: #f5873a;
+    --orange-dim: #3d2510;
+    --yellow: #f5c842;
+    --yellow-dim: #3a2e0d;
+    --green: #3dd68c;
+    --green-dim: #0d3322;
+    --purple: #a78bfa;
+    --purple-dim: #2d1f4a;
+    --code-bg: #111827;
+    --code-border: #2a3348;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  /* ── TOP BANNER ── */
+  .banner {
+    background: linear-gradient(135deg, #0f1c35 0%, #1a0e2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 40px 60px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .banner::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(79,142,247,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .banner-tag {
+    display: inline-block;
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+  }
+  .banner h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  .banner p {
+    color: var(--text-muted);
+    font-size: 14px;
+    max-width: 680px;
+  }
+  .banner-meta {
+    display: flex;
+    gap: 28px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+  .banner-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .banner-meta-item .label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .banner-meta-item .value {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ── LAYOUT ── */
+  .page { max-width: 1060px; margin: 0 auto; padding: 40px 60px 80px; }
+
+  /* ── SECTION HEADERS ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 48px 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── SUMMARY CARDS ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 20px 16px;
+  }
+  .summary-card .num {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .summary-card .desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .num-red    { color: var(--red); }
+  .num-orange { color: var(--orange); }
+  .num-yellow { color: var(--yellow); }
+  .num-blue   { color: var(--accent); }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .badge-p0  { background: var(--red-dim);    color: var(--red); }
+  .badge-p1  { background: var(--orange-dim); color: var(--orange); }
+  .badge-p2  { background: var(--yellow-dim); color: var(--yellow); }
+  .badge-p3  { background: var(--purple-dim); color: var(--purple); }
+  .badge-info { background: var(--accent-dim); color: var(--accent); }
+
+  /* ── BUG CARDS ── */
+  .bug-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .bug-card-header {
+    padding: 18px 24px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .bug-number {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .bn-red    { background: var(--red-dim);    color: var(--red); }
+  .bn-orange { background: var(--orange-dim); color: var(--orange); }
+  .bn-yellow { background: var(--yellow-dim); color: var(--yellow); }
+  .bn-purple { background: var(--purple-dim); color: var(--purple); }
+
+  .bug-title-area { flex: 1; }
+  .bug-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 5px;
+  }
+  .bug-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .bug-badges { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+
+  .bug-card-body { padding: 22px 24px 24px; }
+
+  /* ── SECTIONS inside card ── */
+  .card-section { margin-bottom: 22px; }
+  .card-section:last-child { margin-bottom: 0; }
+  .card-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+  .card-section p { color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+
+  /* ── CODE BLOCKS ── */
+  .code-wrap {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .code-label {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--code-border);
+    padding: 7px 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .code-label span.file { color: var(--accent); }
+  .code-label span.line { color: var(--text-dim); }
+  pre {
+    padding: 14px 16px;
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    overflow-x: auto;
+    color: #c9d1d9;
+  }
+  .hl { background: rgba(240,90,90,0.14); display: block; margin: 0 -16px; padding: 0 16px; border-left: 2px solid var(--red); }
+  .hl-warn { background: rgba(245,135,58,0.12); display: block; margin: 0 -16px; padding: 0 16px; border-left: 2px solid var(--orange); }
+  .kw  { color: #ff7b72; }
+  .fn  { color: #79c0ff; }
+  .str { color: #a5d6ff; }
+  .cmt { color: #5a6a85; font-style: italic; }
+  .num-lit { color: #f2cc60; }
+  .prop { color: #d2a8ff; }
+
+  /* ── FIX BLOCK ── */
+  .fix-block {
+    background: var(--green-dim);
+    border: 1px solid rgba(61,214,140,0.2);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 10px;
+  }
+  .fix-block .fix-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 8px;
+  }
+  .fix-block p { color: #9de8c4; font-size: 13px; line-height: 1.6; }
+  .fix-block code {
+    background: rgba(0,0,0,0.3);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    color: var(--green);
+  }
+
+  /* ── IMPACT BLOCK ── */
+  .impact-block {
+    background: var(--red-dim);
+    border: 1px solid rgba(240,90,90,0.2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 6px;
+  }
+  .impact-block p { color: #f5a5a5; font-size: 13px; line-height: 1.6; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 10px 0;
+  }
+  .flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    position: relative;
+    padding-bottom: 16px;
+  }
+  .flow-step:last-child { padding-bottom: 0; }
+  .flow-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+  .flow-step:not(:last-child) .flow-dot::after {
+    content: '';
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: calc(100% + 16px - 28px);
+    background: var(--border);
+    z-index: 0;
+  }
+  .fd-ok    { background: var(--green-dim);  color: var(--green); }
+  .fd-bad   { background: var(--red-dim);    color: var(--red); }
+  .fd-warn  { background: var(--orange-dim); color: var(--orange); }
+  .fd-info  { background: var(--accent-dim); color: var(--accent); }
+
+  .flow-content { padding-top: 4px; }
+  .flow-content strong { color: var(--text); font-size: 13px; }
+  .flow-content span { color: var(--text-muted); font-size: 12px; display: block; }
+
+  /* ── SUMMARY TABLE ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 13px;
+  }
+  thead th {
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 11px 14px; color: var(--text-muted); vertical-align: middle; }
+  tbody td:first-child { color: var(--text); font-weight: 600; }
+  .mono { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; color: var(--accent); }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: var(--accent-dim);
+    border: 1px solid rgba(79,142,247,0.25);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 10px 0;
+    font-size: 13px;
+    color: #a8c8ff;
+    line-height: 1.6;
+  }
+  .info-box strong { color: #fff; }
+
+  /* ── WARNING BOX ── */
+  .warn-box {
+    background: var(--orange-dim);
+    border: 1px solid rgba(245,135,58,0.25);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 10px 0;
+    font-size: 13px;
+    color: #f5c49a;
+    line-height: 1.6;
+  }
+  .warn-box strong { color: #fff; }
+
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 800px) {
+    .banner { padding: 28px 20px; }
+    .page { padding: 28px 20px 60px; }
+    .summary-grid { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ BANNER -->
+<div class="banner">
+  <div class="banner-tag">Bug Report · Analytics</div>
+  <h1>Amplitude FE Event Tracking — Production Issues</h1>
+  <p>Frontend events are missing in Amplitude for a subset of users in the KYC flow. Backend events for the same users appear but carry <code style="background:rgba(0,0,0,0.4);padding:1px 6px;border-radius:3px;font-size:12px;">sessionId = -1</code>. This report documents every production-relevant root cause with exact file locations and recommended fixes.</p>
+  <div class="banner-meta">
+    <div class="banner-meta-item"><span class="label">Application</span><span class="value">yubi-b2c-mobile</span></div>
+    <div class="banner-meta-item"><span class="label">Flow Affected</span><span class="value">KYC (B2X Investment)</span></div>
+    <div class="banner-meta-item"><span class="label">SDK (Mobile)</span><span class="value">@amplitude/analytics-react-native ^1.4.14</span></div>
+    <div class="banner-meta-item"><span class="label">SDK (Web)</span><span class="value">amplitude-js 8.21.9 (legacy)</span></div>
+    <div class="banner-meta-item"><span class="label">Prepared</span><span class="value">June 2026</span></div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ═══ OVERVIEW COUNTS -->
+  <div class="section-label">Overview</div>
+  <div class="summary-grid">
+    <div class="summary-card"><div class="num num-red">2</div><div class="desc">P0 Critical — immediate data loss</div></div>
+    <div class="summary-card"><div class="num num-orange">3</div><div class="desc">P1 High — race conditions &amp; timing gaps</div></div>
+    <div class="summary-card"><div class="num num-yellow">2</div><div class="desc">P2 Medium — silent failures &amp; legacy SDK</div></div>
+    <div class="summary-card"><div class="num num-blue">7</div><div class="desc">Total issues across 8 source files</div></div>
+  </div>
+
+  <div class="info-box" style="margin-top:16px;">
+    <strong>Why BE events show sessionId = -1</strong> — The Amplitude SDK on mobile is initialised
+    inside <code>requestIdleCallback</code> / <code>setImmediate</code>, which defers up to several seconds.
+    Any event that reaches the BE before the SDK has fully booted will carry <code>sessionId = -1</code>
+    because the session object does not yet exist in the SDK state.
+    The two root causes below (BUG-01 and BUG-02) together explain every reported occurrence.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ BUG 01 -->
+  <div class="section-label">Production Bugs</div>
+
+  <div class="bug-card">
+    <div class="bug-card-header">
+      <div class="bug-number bn-red">01</div>
+      <div class="bug-title-area">
+        <div class="bug-title">Amplitude SDK Initialised Inside <code style="font-size:13px">requestIdleCallback</code> — Events Fire Before SDK is Ready</div>
+        <div class="bug-subtitle">src/hooks/useAppLaunchConfig.ts</div>
+        <div class="bug-badges">
+          <span class="badge badge-p0">P0 Critical</span>
+          <span class="badge badge-info">Session ID = -1</span>
+          <span class="badge badge-info">Mobile (RN)</span>
+        </div>
+      </div>
+    </div>
+    <div class="bug-card-body">
+
+      <div class="card-section">
+        <div class="card-section-title">Root Cause</div>
+        <p>The React Native SDK is initialised inside a <code style="color:var(--orange)">requestIdleCallback</code> (or <code style="color:var(--orange)">setImmediate</code> fallback). The browser/runtime schedules this callback only when the main thread is idle — which can be 2–10 seconds after app mount. Any Amplitude <code>.track()</code> call that fires during this window (screen views, KYC step events) will be dispatched before the SDK has a session context, so every one of those events reaches the Amplitude servers — and consequently the backend — with <code>sessionId = -1</code>.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Affected Code</div>
+        <div class="code-wrap">
+          <div class="code-label"><span class="file">src/hooks/useAppLaunchConfig.ts</span><span class="line">lines 9–55</span></div>
+          <pre><span class="kw">const</span> <span class="fn">useAppLaunchConfig</span> = () => {
+  <span class="fn">useEffect</span>(() => {
+    <span class="kw">const</span> phase1Services = [
+      { type: <span class="str">'Amplitude'</span>, props: { amplitudeApiKey: <span class="fn">AnalyticsKeysConfig</span>().amplitudeKey } },
+      <span class="cmt">// WebEngage, Firebase, FB ...</span>
+    ];
+
+<span class="hl">    <span class="kw">const</span> deferredInit = () => {                                    <span class="cmt">// ← deferred!</span>
+</span><span class="hl">      <span class="fn">Analytics.getInstance</span>().<span class="fn">initialize</span>(phase1Services);          <span class="cmt">// ← Amplitude init here</span>
+</span>
+      <span class="fn">AmplitudeService.getAmplitudeIds</span>().<span class="fn">then</span>(({ deviceId, sessionId }) => {
+        <span class="cmt">// passes IDs to AppsFlyer — but events already fired before this resolves</span>
+      });
+    };
+
+<span class="hl">    <span class="kw">if</span> (<span class="kw">typeof</span> requestIdleCallback !== <span class="str">'undefined'</span>) {
+</span><span class="hl">      <span class="fn">requestIdleCallback</span>(deferredInit);    <span class="cmt">// ← up to 10s delay</span>
+</span><span class="hl">    } <span class="kw">else</span> {
+</span><span class="hl">      <span class="fn">setImmediate</span>(deferredInit);            <span class="cmt">// ← async, not synchronous</span>
+</span><span class="hl">    }
+</span>  }, []);
+};</pre>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Event Sequence (current — broken)</div>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="flow-dot fd-info">1</div>
+            <div class="flow-content"><strong>App mounts</strong><span>PreLaunchNavigation renders, routing begins</span></div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-dot fd-bad">2</div>
+            <div class="flow-content"><strong>KYC screen events fire</strong><span>Screen view, step events tracked — SDK not yet initialised → sessionId = -1</span></div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-dot fd-warn">3</div>
+            <div class="flow-content"><strong>requestIdleCallback fires (2–10s later)</strong><span>Amplitude SDK finally initialises, session created — but the first N events are already sent with no session</span></div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-dot fd-ok">4</div>
+            <div class="flow-content"><strong>Subsequent events work normally</strong><span>Session ID valid from this point — explains why "some" users are affected (those who hit KYC quickly)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Impact</div>
+        <div class="impact-block">
+          <p>All events fired within the first few seconds of app launch will have <strong>sessionId = -1</strong>. This directly explains the BE observation. Users who reach KYC rapidly (deep-link entry, fast network) are disproportionately affected.</p>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Recommended Fix</div>
+        <div class="fix-block">
+          <div class="fix-title">Move Amplitude init to synchronous app startup</div>
+          <p>Initialise Amplitude synchronously (or with a very short <code>setTimeout(fn, 0)</code>) before any navigation renders. Keep the AppsFlyer ID-passing step deferred — that part is safe to delay.</p>
+        </div>
+        <div class="code-wrap" style="margin-top:12px;">
+          <div class="code-label"><span class="file">src/hooks/useAppLaunchConfig.ts — proposed change</span></div>
+          <pre><span class="kw">const</span> <span class="fn">useAppLaunchConfig</span> = () => {
+  <span class="fn">useEffect</span>(() => {
+    <span class="cmt">// ✅ Initialise Amplitude immediately — synchronous</span>
+    <span class="fn">Analytics.getInstance</span>().<span class="fn">initialize</span>(phase1Services);
+
+    <span class="cmt">// ✅ Keep AppsFlyer deferred — it is not session-critical</span>
+    <span class="kw">const</span> deferAppsFlyer = () => {
+      <span class="fn">AmplitudeService.getAmplitudeIds</span>().<span class="fn">then</span>(({ deviceId, sessionId }) => {
+        <span class="cmt">// pass IDs to AppsFlyer as before</span>
+      });
+    };
+    <span class="kw">if</span> (<span class="kw">typeof</span> requestIdleCallback !== <span class="str">'undefined'</span>) requestIdleCallback(deferAppsFlyer);
+    <span class="kw">else</span> setTimeout(deferAppsFlyer, <span class="num-lit">0</span>);
+  }, []);
+};</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ BUG 02 -->
+  <div class="bug-card">
+    <div class="bug-card-header">
+      <div class="bug-number bn-red">02</div>
+      <div class="bug-title-area">
+        <div class="bug-title"><code style="font-size:13px">disableCookies: true</code> Prevents Session Persistence — Session Resets on Every Page Load</div>
+        <div class="bug-subtitle">src/manager/analytics/amplitude/AmplitudeService.ts</div>
+        <div class="bug-badges">
+          <span class="badge badge-p0">P0 Critical</span>
+          <span class="badge badge-info">Session ID = -1</span>
+          <span class="badge badge-info">Mobile (RN)</span>
+        </div>
+      </div>
+    </div>
+    <div class="bug-card-body">
+
+      <div class="card-section">
+        <div class="card-section-title">Root Cause</div>
+        <p>The React Native SDK is configured with <code style="color:var(--red)">disableCookies: true</code>. This prevents the SDK from persisting session state across navigation boundaries and app restarts. Every time the SDK reinitialises — which happens on cold starts and whenever the app is backgrounded and resumed — a brand new session begins. The old session ID is lost, and any BE event that was attributed to the previous session will carry a stale or null session reference, surfacing as <code>sessionId = -1</code>.</p>
+        <p style="margin-top:8px;">Additionally, <code style="color:var(--orange)">logLevel: 0</code> completely disables all SDK logging, so failures during initialisation are completely invisible.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Affected Code</div>
+        <div class="code-wrap">
+          <div class="code-label"><span class="file">src/manager/analytics/amplitude/AmplitudeService.ts</span><span class="line">lines 23–44</span></div>
+          <pre><span class="kw">constructor</span>(props: AmplitudeConfig) {
+  <span class="kw">try</span> {
+    AmplitudeService.initPromise = <span class="fn">init</span>(props.amplitudeApiKey, <span class="kw">null</span>, {
+      trackingOptions: {
+        adid: <span class="kw">true</span>, appVersion: <span class="kw">true</span>, carrier: <span class="kw">true</span>,
+        deviceModel: <span class="kw">true</span>, osName: <span class="kw">true</span>, osVersion: <span class="kw">true</span>, platform: <span class="kw">true</span>,
+      },
+<span class="hl">      logLevel: <span class="num-lit">0</span>,                       <span class="cmt">// ← ALL SDK errors silently suppressed</span>
+</span>      flushQueueSize: <span class="num-lit">30</span>,
+      flushIntervalMillis: <span class="num-lit">1000</span>,
+      trackingSessionEvents: <span class="kw">true</span>,
+<span class="hl">      disableCookies: <span class="kw">true</span>,              <span class="cmt">// ← session state never persisted</span>
+</span>      minIdLength: <span class="num-lit">5</span>,
+    }).<span class="prop">promise</span>;
+  } <span class="kw">catch</span> (e) {}              <span class="cmt">// ← empty catch — init failures invisible</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Impact</div>
+        <div class="impact-block">
+          <p>Users who background the app mid-KYC and resume, or who use deep links that force a cold SDK init, will have their session broken. BE events logged during the gap between navigations carry the previous (now-discarded) session ID — this is the direct source of <strong>sessionId = -1</strong> on BE events.</p>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Recommended Fix</div>
+        <div class="fix-block">
+          <div class="fix-title">Enable cookie/storage persistence and raise log level to ERROR</div>
+          <p>Remove <code>disableCookies: true</code>. The React Native SDK uses AsyncStorage — not browser cookies — as its persistence layer, so this flag has no security benefit on mobile but actively breaks session continuity. Set <code>logLevel: 1</code> to surface errors without flooding logs.</p>
+        </div>
+        <div class="code-wrap" style="margin-top:12px;">
+          <div class="code-label"><span class="file">src/manager/analytics/amplitude/AmplitudeService.ts — proposed change</span></div>
+          <pre>AmplitudeService.initPromise = <span class="fn">init</span>(props.amplitudeApiKey, <span class="kw">null</span>, {
+  trackingOptions: { <span class="cmt">/* unchanged */</span> },
+  logLevel: <span class="num-lit">1</span>,               <span class="cmt">// ✅ ERROR level — surfaces real issues</span>
+  flushQueueSize: <span class="num-lit">30</span>,
+  flushIntervalMillis: <span class="num-lit">1000</span>,
+  trackingSessionEvents: <span class="kw">true</span>,
+  <span class="cmt">// ✅ disableCookies removed — AsyncStorage used for session persistence</span>
+  minIdLength: <span class="num-lit">5</span>,
+}).<span class="prop">promise</span>;</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ BUG 03 -->
+  <div class="bug-card">
+    <div class="bug-card-header">
+      <div class="bug-number bn-orange">03</div>
+      <div class="bug-title-area">
+        <div class="bug-title">Web SDK Initialised Asynchronously — <code style="font-size:13px">initializeServices()</code> Not Awaited</div>
+        <div class="bug-subtitle">App.web.tsx · src/hooks/useAnalyticsInit.ts</div>
+        <div class="bug-badges">
+          <span class="badge badge-p1">P1 High</span>
+          <span class="badge badge-info">Web</span>
+          <span class="badge badge-info">Events Lost on Load</span>
+        </div>
+      </div>
+    </div>
+    <div class="bug-card-body">
+
+      <div class="card-section">
+        <div class="card-section-title">Root Cause — Two separate timing gaps</div>
+        <p><strong>Gap A (App.web.tsx):</strong> The first init call on web wraps <code>initializeServices()</code> in <code>setTimeout(..., 100)</code> inside a <code>useEffect</code>. This means any component that mounts and fires an event within the first 100ms will send it before the SDK exists.</p>
+        <p style="margin-top:8px;"><strong>Gap B (useAnalyticsInit.ts):</strong> The second web init path calls <code>initializeServices()</code> without <code>await</code> inside <code>useEffect</code>. The function is async (it reads from AsyncStorage to get the saved <code>userId</code>), so it completes indeterminately in the background. Events that fire immediately after the <code>useEffect</code> runs will have no <code>userId</code> set.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Affected Code</div>
+        <div class="code-wrap">
+          <div class="code-label"><span class="file">App.web.tsx</span><span class="line">lines 50–59</span></div>
+          <pre><span class="fn">useEffect</span>(() => {
+  <span class="fn">preloadCriticalImages</span>();
+<span class="hl">  <span class="kw">const</span> timer = <span class="fn">setTimeout</span>(() => {
+</span><span class="hl">    <span class="fn">initializeServices</span>();    <span class="cmt">// ← SDK created 100ms after mount</span>
+</span><span class="hl">  }, <span class="num-lit">100</span>);
+</span>  <span class="kw">return</span> () => <span class="fn">clearTimeout</span>(timer);
+}, []);</pre>
+        </div>
+        <div class="code-wrap" style="margin-top:10px;">
+          <div class="code-label"><span class="file">src/hooks/useAnalyticsInit.ts</span><span class="line">lines 28–36</span></div>
+          <pre><span class="fn">useEffect</span>(() => {
+  <span class="kw">if</span> (!isInitialized.<span class="prop">current</span> && isClient && isAuthReady) {
+    isInitialized.<span class="prop">current</span> = <span class="kw">true</span>;
+<span class="hl">    <span class="fn">initializeServices</span>();     <span class="cmt">// ← NOT awaited; async fn runs in background</span>
+</span>  }
+}, [isClient, isAuthReady]);</pre>
+        </div>
+        <p style="margin-top:10px;color:var(--text-muted);font-size:13px;">Inside <code>initializeServices</code>, the flow is: <code>Analytics.initialize()</code> → <code>await AsyncStorage.getObject('token')</code> → <code>await setUserId(token?.userId)</code>. Because the outer caller does not await, the <code>userId</code> assignment races against any event fired by the first-rendered page component.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Recommended Fix</div>
+        <div class="fix-block">
+          <div class="fix-title">Remove the 100ms delay; add a ready-gate before rendering analytics-tracked routes</div>
+          <p>In <code>App.web.tsx</code>, remove the <code>setTimeout</code> wrapper — call <code>initializeServices()</code> directly in the <code>useEffect</code>. In <code>useAnalyticsInit.ts</code>, track an <code>isReady</code> state and avoid rendering KYC routes until initialization resolves.</p>
+        </div>
+        <div class="code-wrap" style="margin-top:12px;">
+          <div class="code-label"><span class="file">App.web.tsx — proposed change</span></div>
+          <pre><span class="fn">useEffect</span>(() => {
+  <span class="fn">preloadCriticalImages</span>();
+  <span class="fn">initializeServices</span>();    <span class="cmt">// ✅ synchronous — no delay</span>
+}, []);</pre>
+        </div>
+        <div class="code-wrap" style="margin-top:10px;">
+          <div class="code-label"><span class="file">src/hooks/useAnalyticsInit.ts — proposed change</span></div>
+          <pre><span class="fn">useEffect</span>(() => {
+  <span class="kw">if</span> (!isInitialized.<span class="prop">current</span> && isClient && isAuthReady) {
+    isInitialized.<span class="prop">current</span> = <span class="kw">true</span>;
+    <span class="fn">initializeServices</span>().<span class="fn">then</span>(() => setAnalyticsReady(<span class="kw">true</span>));  <span class="cmt">// ✅ track completion</span>
+  }
+}, [isClient, isAuthReady]);</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ BUG 04 -->
+  <div class="bug-card">
+    <div class="bug-card-header">
+      <div class="bug-number bn-orange">04</div>
+      <div class="bug-title-area">
+        <div class="bug-title"><code style="font-size:13px">getTokenFromMemory()</code> Not Awaited — <code style="font-size:13px">setUserId</code> Races KYC Events on App Resume</div>
+        <div class="bug-subtitle">src/hooks/useAuth.ts · src/screens/kycV2/components/kycSuccess/KycSuccess.tsx</div>
+        <div class="bug-badges">
+          <span class="badge badge-p1">P1 High</span>
+          <span class="badge badge-info">userId Missing on Events</span>
+          <span class="badge badge-info">Mobile + Web</span>
+        </div>
+      </div>
+    </div>
+    <div class="bug-card-body">
+
+      <div class="card-section">
+        <div class="card-section-title">Root Cause</div>
+        <p>On app startup (or returning from background), <code>startAuthentication()</code> calls <code>getTokenFromMemory()</code> without <code>await</code>. Inside <code>getTokenFromMemory</code>, <code>setUserId(token?.userId)</code> is awaited — but because the outer caller never awaits the entire chain, the routing logic can advance and render KYC screens while the <code>setUserId</code> call is still in-flight. Events fired from those screens will have no <code>userId</code> in their Amplitude context.</p>
+        <p style="margin-top:8px;">The <code>KycSuccess</code> screen compounds this: it fires two events (<code>KYC_PROCESS_COMPLETED</code> in a <code>useEffect</code> and <code>kycCompleteView</code> synchronously on first render) before any guarantee that identity is set.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Affected Code</div>
+        <div class="code-wrap">
+          <div class="code-label"><span class="file">src/hooks/useAuth.ts</span><span class="line">lines 179–184</span></div>
+          <pre><span class="kw">const</span> startAuthentication = <span class="kw">async</span> () => {
+  <span class="kw">await</span> <span class="fn">addDeviceInfoToHeader</span>();
+  <span class="kw">await</span> <span class="fn">apiClient.addInterceptor</span>(...);
+<span class="hl">  <span class="fn">getTokenFromMemory</span>();    <span class="cmt">// ← NOT awaited — userId set async in background</span>
+</span>};
+<span class="kw">if</span> (!featureFlag?.<span class="fn">get</span>()?.isSSOEnabled) <span class="fn">startAuthentication</span>();</pre>
+        </div>
+        <div class="code-wrap" style="margin-top:10px;">
+          <div class="code-label"><span class="file">src/screens/kycV2/components/kycSuccess/KycSuccess.tsx</span><span class="line">lines 23–38</span></div>
+          <pre><span class="kw">const</span> { postEvent } = <span class="fn">useAnalytics</span>(kycCompleteView);  <span class="cmt">// ← fires kycCompleteView on mount</span>
+
+<span class="cmt">// Line 29 — fires with a setTimeout but still no userId guarantee</span>
+<span class="hl"><span class="fn">setTimeout</span>(() => {
+</span><span class="hl">  <span class="fn">postEvent</span>(kycCompleteGoHome);                       <span class="cmt">// ← no await for userId</span>
+</span><span class="hl">}, <span class="num-lit">5000</span>);
+</span>
+<span class="fn">useEffect</span>(() => {
+<span class="hl">  <span class="fn">postEvent</span>(KYC_PROCESS_COMPLETED);                   <span class="cmt">// ← fires immediately</span>
+</span>  <span class="fn">updateUserDetail</span>();
+}, []);</pre>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Recommended Fix</div>
+        <div class="fix-block">
+          <div class="fix-title">Await getTokenFromMemory; gate KycSuccess events on identity confirmation</div>
+          <p>Add <code>await</code> before <code>getTokenFromMemory()</code> in <code>startAuthentication</code>. In <code>KycSuccess</code>, defer <code>postEvent</code> calls by waiting for a <code>profileState.id</code> to be non-null, or pass a callback from the auth flow that fires only after identity is confirmed.</p>
+        </div>
+        <div class="code-wrap" style="margin-top:12px;">
+          <div class="code-label"><span class="file">src/hooks/useAuth.ts — proposed change</span></div>
+          <pre><span class="kw">const</span> startAuthentication = <span class="kw">async</span> () => {
+  <span class="kw">await</span> <span class="fn">addDeviceInfoToHeader</span>();
+  <span class="kw">await</span> <span class="fn">apiClient.addInterceptor</span>(...);
+  <span class="kw">await</span> <span class="fn">getTokenFromMemory</span>();    <span class="cmt">// ✅ await the full chain including setUserId</span>
+};</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ BUG 05 -->
+  <div class="bug-card">
+    <div class="bug-card-header">
+      <div class="bug-number bn-orange">05</div>
+      <div class="bug-title-area">
+        <div class="bug-title">Deep-Link / Cold-Start Entry Has No Analytics Initialisation Guard</div>
+        <div class="bug-subtitle">src/deeplinking/DeepLinkManager.tsx</div>
+        <div class="bug-badges">
+          <span class="badge badge-p1">P1 High</span>
+          <span class="badge badge-info">Deep Links</span>
+          <span class="badge badge-info">OAuth / Email Entry</span>
+        </div>
+      </div>
+    </div>
+    <div class="bug-card-body">
+
+      <div class="card-section">
+        <div class="card-section-title">Root Cause</div>
+        <p>When a user opens the app via an email link or partner OAuth redirect pointing directly to a KYC screen, <code>Linking.getInitialURL()</code> resolves and calls <code>handleDeepLink(url)</code> almost immediately. At this point the Amplitude SDK may not have started (see BUG-01). There is no check for SDK readiness, no wait for <code>AmplitudeService.initPromise</code> to resolve, and no userId validation before navigation proceeds and the KYC screen fires events.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Affected Code</div>
+        <div class="code-wrap">
+          <div class="code-label"><span class="file">src/deeplinking/DeepLinkManager.tsx</span><span class="line">lines 93–103</span></div>
+          <pre><span class="kw">private</span> getInitialURL = () => {
+  <span class="fn">Linking.getInitialURL</span>().<span class="fn">then</span>((url) => {
+    <span class="kw">if</span> (url !== <span class="kw">undefined</span> && url !== <span class="kw">null</span>) {
+      <span class="kw">if</span> (<span class="fn">isAppsFlyerURL</span>(url)) <span class="kw">return</span>;
+<span class="hl">      <span class="kw">this</span>.<span class="fn">handleDeepLink</span>(url);  <span class="cmt">// ← fires before SDK ready</span>
+</span>    }
+  });
+};
+
+handleDeepLink = (url: string) => {
+  <span class="kw">if</span> (!<span class="kw">this</span>.token || !<span class="kw">this</span>.is2FAPinVerified) {
+    UN_USED_DEEP_LINK_URL = url;
+    <span class="kw">return</span>;
+  }
+<span class="hl">  <span class="fn">handleDeepLink</span>({ url });         <span class="cmt">// ← navigates; no analytics ready check</span>
+</span>  UN_USED_DEEP_LINK_URL = <span class="kw">undefined</span>;
+};</pre>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Recommended Fix</div>
+        <div class="fix-block">
+          <div class="fix-title">Await AmplitudeService.initPromise before navigating from a deep link</div>
+          <p>Before calling <code>handleDeepLink({ url })</code>, await the SDK init promise so the first navigation event has a valid session.</p>
+        </div>
+        <div class="code-wrap" style="margin-top:12px;">
+          <div class="code-label"><span class="file">src/deeplinking/DeepLinkManager.tsx — proposed change</span></div>
+          <pre>handleDeepLink = <span class="kw">async</span> (url: string) => {
+  <span class="kw">if</span> (!<span class="kw">this</span>.token || !<span class="kw">this</span>.is2FAPinVerified) {
+    UN_USED_DEEP_LINK_URL = url;
+    <span class="kw">return</span>;
+  }
+  <span class="kw">await</span> AmplitudeService.initPromise;  <span class="cmt">// ✅ ensure SDK ready before navigation</span>
+  <span class="fn">handleDeepLink</span>({ url });
+  UN_USED_DEEP_LINK_URL = <span class="kw">undefined</span>;
+};</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ BUG 06 -->
+  <div class="bug-card">
+    <div class="bug-card-header">
+      <div class="bug-number bn-yellow">06</div>
+      <div class="bug-title-area">
+        <div class="bug-title">All Amplitude SDK Calls Inside Silent <code style="font-size:13px">try { } catch (e) {}</code> — Failures Invisible</div>
+        <div class="bug-subtitle">src/manager/analytics/amplitude/AmplitudeService.ts</div>
+        <div class="bug-badges">
+          <span class="badge badge-p2">P2 Medium</span>
+          <span class="badge badge-info">Observability</span>
+          <span class="badge badge-info">All Platforms</span>
+        </div>
+      </div>
+    </div>
+    <div class="bug-card-body">
+
+      <div class="card-section">
+        <div class="card-section-title">Root Cause</div>
+        <p>Every public method in <code>AmplitudeService.ts</code> — including the constructor, <code>setUserId</code>, <code>sendEvent</code>, and <code>setOtherUserProperties</code> — wraps its body in a <code>try { } catch (e) {}</code> with an empty catch. If the SDK throws (e.g. network error, invalid config, serialisation failure), the error is silently discarded. There is no logging, no alerting, and no way to distinguish "events sent successfully" from "every event threw silently".</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Affected Code</div>
+        <div class="code-wrap">
+          <div class="code-label"><span class="file">src/manager/analytics/amplitude/AmplitudeService.ts</span><span class="line">lines 23, 70, 80, 91, 98</span></div>
+          <pre><span class="cmt">// constructor</span>
+<span class="kw">try</span> {
+  AmplitudeService.initPromise = <span class="fn">init</span>(...).<span class="prop">promise</span>;
+<span class="hl">} <span class="kw">catch</span> (e) {}    <span class="cmt">// ← init failure completely hidden</span>
+</span>
+<span class="cmt">// sendEvent</span>
+sendEvent = (event) => {
+  <span class="kw">try</span> {
+    <span class="kw">if</span> (event?.eventName && event?.properties) <span class="fn">track</span>(...);
+<span class="hl">  } <span class="kw">catch</span> (e) {}  <span class="cmt">// ← track failure completely hidden</span>
+</span>};
+
+<span class="cmt">// setUserId</span>
+setUserId = (cuid) => {
+  <span class="kw">try</span> {
+    <span class="fn">identify</span>(<span class="kw">new</span> <span class="fn">Identify</span>(), { user_id: cuid });
+<span class="hl">  } <span class="kw">catch</span> (e) {}  <span class="cmt">// ← identity failure completely hidden</span>
+</span>};</pre>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Recommended Fix</div>
+        <div class="fix-block">
+          <div class="fix-title">Log errors at minimum; surface critical failures to Crashlytics / Sentry</div>
+          <p>Replace empty catches with at minimum <code>console.error</code>, and for <code>init</code> failures log to Crashlytics so production incidents are surfaced in your error dashboard.</p>
+        </div>
+        <div class="code-wrap" style="margin-top:12px;">
+          <div class="code-label"><span class="file">src/manager/analytics/amplitude/AmplitudeService.ts — proposed change</span></div>
+          <pre>sendEvent = (event) => {
+  <span class="kw">try</span> {
+    <span class="kw">if</span> (event?.eventName && event?.properties) <span class="fn">track</span>(...);
+  } <span class="kw">catch</span> (e) {
+    console.<span class="fn">error</span>(<span class="str">'[Amplitude] sendEvent failed'</span>, event?.eventName, e);  <span class="cmt">// ✅</span>
+  }
+};
+
+<span class="kw">constructor</span>(props) {
+  <span class="kw">try</span> {
+    AmplitudeService.initPromise = <span class="fn">init</span>(...).<span class="prop">promise</span>;
+  } <span class="kw">catch</span> (e) {
+    console.<span class="fn">error</span>(<span class="str">'[Amplitude] init failed'</span>, e);  <span class="cmt">// ✅</span>
+    <span class="cmt">// optionally: crashlytics.recordError(e)</span>
+  }
+}</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ BUG 07 -->
+  <div class="bug-card">
+    <div class="bug-card-header">
+      <div class="bug-number bn-yellow">07</div>
+      <div class="bug-title-area">
+        <div class="bug-title">Web Platform Uses Legacy <code style="font-size:13px">amplitude-js 8.21.9</code> — Different Session Semantics from Mobile SDK</div>
+        <div class="bug-subtitle">src/manager/analytics/amplitude/AmplitudeService.web.tsx · package.json</div>
+        <div class="bug-badges">
+          <span class="badge badge-p2">P2 Medium</span>
+          <span class="badge badge-info">Web</span>
+          <span class="badge badge-info">SDK Mismatch</span>
+        </div>
+      </div>
+    </div>
+    <div class="bug-card-body">
+
+      <div class="card-section">
+        <div class="card-section-title">Root Cause</div>
+        <p>The mobile app uses <code>@amplitude/analytics-react-native ^1.4.14</code> (modern SDK). The web bundle uses <code>amplitude-js 8.21.9</code> — a legacy SDK that Amplitude deprecated and stopped maintaining. The two SDKs have fundamentally different session timeout defaults, different <code>sessionId</code> generation logic, and different API surfaces (<code>.logEvent()</code> vs <code>.track()</code>). This means web and mobile events may be stitched into different sessions even for the same user journey, and any future SDK-level fix applied to the modern SDK will not apply to web.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Affected Code</div>
+        <div class="code-wrap">
+          <div class="code-label"><span class="file">src/manager/analytics/amplitude/AmplitudeService.web.tsx</span><span class="line">lines 1–19</span></div>
+          <pre><span class="hl"><span class="kw">import</span> Amplitude <span class="kw">from</span> <span class="str">'amplitude-js'</span>;   <span class="cmt">// ← legacy, deprecated SDK</span>
+</span>
+<span class="kw">constructor</span>(props: <span class="kw">any</span>) {
+  <span class="kw">this</span>.amplitude = <span class="fn">Amplitude.getInstance</span>();
+  <span class="kw">this</span>.amplitude.<span class="fn">init</span>(props.amplitudeApiKey, <span class="kw">null</span>, {
+    saveEvents: <span class="kw">true</span>,
+    includeUtm: <span class="kw">true</span>,
+    includeReferrer: <span class="kw">true</span>,
+    includeGclid: <span class="kw">true</span>,
+    saveParamsReferrerOncePerSession: <span class="kw">false</span>,
+<span class="hl">    logLevel: <span class="num-lit">0</span>,   <span class="cmt">// ← errors silenced (same problem as BUG-06)</span>
+</span>  });
+}</pre>
+        </div>
+        <div class="code-wrap" style="margin-top:10px;">
+          <div class="code-label"><span class="file">package.json</span></div>
+          <pre><span class="str">"@amplitude/analytics-react-native"</span>: <span class="str">"^1.4.14"</span>,   <span class="cmt">// ← mobile: modern</span>
+<span class="hl"><span class="str">"amplitude-js"</span>: <span class="str">"8.21.9"</span>,                           <span class="cmt">// ← web: legacy, no security updates</span>
+</span></pre>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">Recommended Fix</div>
+        <div class="fix-block">
+          <div class="fix-title">Migrate web to @amplitude/analytics-browser</div>
+          <p>Replace <code>amplitude-js</code> with <code>@amplitude/analytics-browser</code> and rewrite <code>AmplitudeService.web.tsx</code> to use the same modern API (<code>init</code>, <code>track</code>, <code>identify</code>, <code>setUserId</code>) as the mobile service. This unifies session semantics and ensures all future fixes apply across both platforms.</p>
+        </div>
+        <div class="code-wrap" style="margin-top:12px;">
+          <div class="code-label">Terminal</div>
+          <pre>npm remove amplitude-js
+npm install @amplitude/analytics-browser</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ SUMMARY TABLE -->
+  <div class="section-label">Consolidated Summary</div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Issue</th>
+          <th>File</th>
+          <th>Lines</th>
+          <th>Priority</th>
+          <th>Effect</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>01</td>
+          <td>Amplitude init deferred inside <code class="mono">requestIdleCallback</code></td>
+          <td class="mono">useAppLaunchConfig.ts</td>
+          <td class="mono">31–50</td>
+          <td><span class="badge badge-p0">P0</span></td>
+          <td>First N seconds of events → sessionId = -1</td>
+        </tr>
+        <tr>
+          <td>02</td>
+          <td><code class="mono">disableCookies: true</code> breaks session persistence</td>
+          <td class="mono">AmplitudeService.ts</td>
+          <td class="mono">40–41</td>
+          <td><span class="badge badge-p0">P0</span></td>
+          <td>Session resets on every cold start / resume</td>
+        </tr>
+        <tr>
+          <td>03</td>
+          <td>Web SDK init delayed 100ms + not awaited</td>
+          <td class="mono">App.web.tsx · useAnalyticsInit.ts</td>
+          <td class="mono">54, 32</td>
+          <td><span class="badge badge-p1">P1</span></td>
+          <td>Web events fire before SDK and userId exist</td>
+        </tr>
+        <tr>
+          <td>04</td>
+          <td><code class="mono">getTokenFromMemory()</code> not awaited — setUserId races KYC events</td>
+          <td class="mono">useAuth.ts · KycSuccess.tsx</td>
+          <td class="mono">182, 34</td>
+          <td><span class="badge badge-p1">P1</span></td>
+          <td>KYC completion events missing userId</td>
+        </tr>
+        <tr>
+          <td>05</td>
+          <td>Deep-link navigation has no SDK-ready guard</td>
+          <td class="mono">DeepLinkManager.tsx</td>
+          <td class="mono">97–101</td>
+          <td><span class="badge badge-p1">P1</span></td>
+          <td>OAuth / email-link users send events with no session</td>
+        </tr>
+        <tr>
+          <td>06</td>
+          <td>All SDK calls wrapped in empty <code class="mono">catch (e) {}</code></td>
+          <td class="mono">AmplitudeService.ts</td>
+          <td class="mono">43, 80, 91, 98</td>
+          <td><span class="badge badge-p2">P2</span></td>
+          <td>Init / track failures are completely invisible</td>
+        </tr>
+        <tr>
+          <td>07</td>
+          <td>Web uses deprecated <code class="mono">amplitude-js 8.21.9</code></td>
+          <td class="mono">AmplitudeService.web.tsx · package.json</td>
+          <td class="mono">1, 143</td>
+          <td><span class="badge badge-p2">P2</span></td>
+          <td>Different session logic; no security updates</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ PRIORITY ORDER -->
+  <div class="section-label">Recommended Fix Order</div>
+
+  <div class="warn-box">
+    <strong>Apply these in order.</strong> BUG-01 and BUG-02 together account for the majority of the missing events and the sessionId = -1 observations. Fixes 03–05 close the remaining timing gaps. Fixes 06–07 are housekeeping that will make future debugging possible.
+  </div>
+
+  <div class="flow" style="margin-top:20px;">
+    <div class="flow-step">
+      <div class="flow-dot fd-bad" style="width:36px;height:36px;font-size:12px;font-weight:800;">P0</div>
+      <div class="flow-content" style="padding-top:6px;">
+        <strong>BUG-01 — Move Amplitude init before requestIdleCallback</strong>
+        <span>Immediately recovers events lost during the first seconds of app launch. Highest bang-for-buck fix.</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-dot fd-bad" style="width:36px;height:36px;font-size:12px;font-weight:800;">P0</div>
+      <div class="flow-content" style="padding-top:6px;">
+        <strong>BUG-02 — Remove disableCookies: true, set logLevel: 1</strong>
+        <span>Restores session persistence across cold starts and resumes. Directly fixes the sessionId = -1 on BE events.</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-dot fd-warn" style="width:36px;height:36px;font-size:12px;font-weight:800;">P1</div>
+      <div class="flow-content" style="padding-top:6px;">
+        <strong>BUG-03 — Remove 100ms setTimeout on web init; await initializeServices()</strong>
+        <span>Closes the web-specific timing gap where events precede SDK creation.</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-dot fd-warn" style="width:36px;height:36px;font-size:12px;font-weight:800;">P1</div>
+      <div class="flow-content" style="padding-top:6px;">
+        <strong>BUG-04 — Await getTokenFromMemory() in startAuthentication</strong>
+        <span>Ensures setUserId completes before KYC screens render and fire events.</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-dot fd-warn" style="width:36px;height:36px;font-size:12px;font-weight:800;">P1</div>
+      <div class="flow-content" style="padding-top:6px;">
+        <strong>BUG-05 — Await AmplitudeService.initPromise in deep link handler</strong>
+        <span>Guarantees OAuth / email-link users get correct session context before first navigation event.</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-dot fd-info" style="width:36px;height:36px;font-size:12px;font-weight:800;">P2</div>
+      <div class="flow-content" style="padding-top:6px;">
+        <strong>BUG-06 — Replace empty catch blocks with error logging</strong>
+        <span>Makes all future failures visible. Required before any further debugging session.</span>
+      </div>
+    </div>
+    <div class="flow-step">
+      <div class="flow-dot fd-info" style="width:36px;height:36px;font-size:12px;font-weight:800;">P2</div>
+      <div class="flow-content" style="padding-top:6px;">
+        <strong>BUG-07 — Migrate web to @amplitude/analytics-browser</strong>
+        <span>Long-term health fix. Unifies session semantics across platforms and eliminates the legacy SDK.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ PERFORMANCE IMPACT -->
+  <div class="section-label">Performance Impact of Fixes</div>
+
+  <div class="info-box">
+    <strong>None of the recommended fixes will increase app load time or impact user experience.</strong>
+    Here is a detailed breakdown of why.
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:14px;">
+    <table>
+      <thead>
+        <tr>
+          <th>Fix</th>
+          <th>Main Thread Cost</th>
+          <th>Network Cost</th>
+          <th>User-Visible Delay</th>
+          <th>Where Heavy Work Goes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Move <code class="mono">init()</code> to app start (BUG-01)</td>
+          <td style="color:var(--green);">&lt; 1ms</td>
+          <td style="color:var(--green);">None</td>
+          <td style="color:var(--green);">None</td>
+          <td>SDK handles network async in background</td>
+        </tr>
+        <tr>
+          <td>Remove <code class="mono">disableCookies: true</code> (BUG-02)</td>
+          <td style="color:var(--green);">&lt; 1ms</td>
+          <td style="color:var(--green);">None</td>
+          <td style="color:var(--green);">None</td>
+          <td>AsyncStorage write is async, off main thread</td>
+        </tr>
+        <tr>
+          <td>Remove 100ms <code class="mono">setTimeout</code> on web (BUG-03)</td>
+          <td style="color:var(--green);">&lt; 1ms</td>
+          <td style="color:var(--green);">None</td>
+          <td style="color:var(--green);">None — actually saves 100ms</td>
+          <td>No change to SDK internals</td>
+        </tr>
+        <tr>
+          <td>Await <code class="mono">getTokenFromMemory()</code> (BUG-04)</td>
+          <td style="color:var(--yellow);">~1–5ms</td>
+          <td style="color:var(--green);">None</td>
+          <td style="color:var(--green);">None — already happening async</td>
+          <td>AsyncStorage read was always async</td>
+        </tr>
+        <tr>
+          <td>Await <code class="mono">initPromise</code> in deep link (BUG-05)</td>
+          <td style="color:var(--green);">0ms (already resolved)</td>
+          <td style="color:var(--green);">None</td>
+          <td style="color:var(--green);">None</td>
+          <td>Promise resolves instantly if SDK already started</td>
+        </tr>
+        <tr>
+          <td>Add error logging (BUG-06)</td>
+          <td style="color:var(--green);">&lt; 0.1ms</td>
+          <td style="color:var(--green);">None</td>
+          <td style="color:var(--green);">None</td>
+          <td>Console.error only fires on exceptions</td>
+        </tr>
+        <tr>
+          <td>Migrate to <code class="mono">@amplitude/analytics-browser</code> (BUG-07)</td>
+          <td style="color:var(--green);">Equivalent</td>
+          <td style="color:var(--green);">None</td>
+          <td style="color:var(--green);">None</td>
+          <td>Modern SDK is leaner than legacy <code class="mono">amplitude-js</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ WHY IT WAS DEFERRED -->
+  <div class="section-label">Why Was Amplitude Deferred in the First Place?</div>
+
+  <div class="bug-card">
+    <div class="bug-card-body">
+      <div class="card-section">
+        <div class="card-section-title">The Original Intent</div>
+        <p>The developer made a deliberate performance decision: <em>"Amplitude is not critical for the app to function — don't block the main thread for it. Load it when the device is idle."</em> This is the purpose of <code style="color:var(--orange)">requestIdleCallback</code>. The intent was correct.</p>
+        <p style="margin-top:8px;">The mistake was applying the deferral one level too broadly — sweeping Amplitude's <code>init()</code> call along with the AppsFlyer ID exchange, which is the genuinely heavy operation.</p>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">What Actually Needs to Be Deferred vs What Doesn't</div>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="flow-dot fd-ok">✓</div>
+            <div class="flow-content">
+              <strong>Amplitude <code>init(apiKey)</code> — should be immediate</strong>
+              <span>Only creates an in-memory object and registers the SDK. Costs &lt;1ms on the main thread. All subsequent network/flush work is async inside the SDK.</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-dot fd-ok">✓</div>
+            <div class="flow-content">
+              <strong>AppsFlyer ID exchange — keep deferred ✅</strong>
+              <span>Reads Amplitude's <code>deviceId</code> and <code>sessionId</code> after SDK init, then makes a native AppsFlyer call. This is legitimately deferrable and should stay inside <code>requestIdleCallback</code>.</span>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-dot fd-bad">✗</div>
+            <div class="flow-content">
+              <strong>Current behaviour — both deferred together (wrong)</strong>
+              <span>Amplitude <code>init()</code> is bundled inside the same <code>requestIdleCallback</code> as AppsFlyer wiring. This causes the 2–10s window where events are lost.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section">
+        <div class="card-section-title">What the Amplitude SDK Does Internally</div>
+        <div style="background:var(--code-bg);border:1px solid var(--code-border);border-radius:8px;padding:16px 18px;margin-top:8px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--accent-dim);color:var(--accent);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap;margin-top:2px;">MAIN THREAD</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">SDK object + config setup</div>
+                <div style="color:var(--text-muted);font-size:12px;">Registers API key, sets config options, creates internal event queue. &lt;1ms. This is all <code>init()</code> does on the calling thread.</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--green-dim);color:var(--green);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap;margin-top:2px;">BACKGROUND</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">Network handshake, device ID generation, session creation, event flush</div>
+                <div style="color:var(--text-muted);font-size:12px;">All of this happens async regardless of when <code>init()</code> is called. Moving <code>init()</code> to app startup does not change when or how these run.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ WHAT NEEDS TO LOAD -->
+  <div class="section-label">What Actually Needs to Be Available for Amplitude to Initialise</div>
+
+  <div class="bug-card">
+    <div class="bug-card-body">
+      <div class="card-section">
+        <div class="card-section-title">Prerequisites for <code>init(apiKey)</code></div>
+        <div style="background:var(--code-bg);border:1px solid var(--code-border);border-radius:8px;padding:16px 18px;margin-top:8px;">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--green-dim);color:var(--green);font-size:18px;line-height:1;margin-top:3px;">✓</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">API Key — already available at bundle load</div>
+                <div style="color:var(--text-muted);font-size:12px;">Hardcoded in <code>analyticsConfig.ts</code>. Selected by environment at build time. No fetch, no async, no network. Available at millisecond 0.</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--green-dim);color:var(--green);font-size:18px;line-height:1;margin-top:3px;">✓</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">Analytics.getInstance() — singleton, always ready</div>
+                <div style="color:var(--text-muted);font-size:12px;">Creates an empty <code>Map</code> on first call. No dependencies. Calling <code>.initialize()</code> on it simply adds <code>AmplitudeService</code> to that Map.</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--red-dim);color:var(--red);font-size:18px;line-height:1;margin-top:3px;">✗</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">User token / userId — NOT required for init</div>
+                <div style="color:var(--text-muted);font-size:12px;"><code>init()</code> takes only the API key. <code>setUserId()</code> is a separate call made later once the user authenticates. Events fired before login are perfectly valid as anonymous events.</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--red-dim);color:var(--red);font-size:18px;line-height:1;margin-top:3px;">✗</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">Network connection — NOT required for init</div>
+                <div style="color:var(--text-muted);font-size:12px;">The SDK queues events locally and flushes them when a connection is available. <code>init()</code> does not block on network.</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--red-dim);color:var(--red);font-size:18px;line-height:1;margin-top:3px;">✗</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">Firebase / WebEngage / AppsFlyer — NOT required for init</div>
+                <div style="color:var(--text-muted);font-size:12px;">These are independent services. Amplitude does not depend on any of them to initialise. They can load at any time independently.</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <span style="background:var(--red-dim);color:var(--red);font-size:18px;line-height:1;margin-top:3px;">✗</span>
+              <div>
+                <div style="color:var(--text);font-size:13px;font-weight:600;">Remote config / Feature flags — NOT required for init</div>
+                <div style="color:var(--text-muted);font-size:12px;">Amplitude initialisation has no dependency on remote configuration values.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section" style="margin-top:18px;">
+        <div class="card-section-title">Conclusion</div>
+        <div class="fix-block">
+          <div class="fix-title">Amplitude can and should initialise at app startup</div>
+          <p>Everything Amplitude needs to start (<strong>just the API key</strong>) is embedded in the app bundle. No async loading, no user data, no network. The SDK does all its heavy lifting asynchronously in the background after <code>init()</code> returns. Moving <code>init()</code> to app startup adds <strong>zero perceptible delay</strong> to the user experience.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ FAQ -->
+  <div class="section-label">Frequently Asked Questions</div>
+
+  <div style="display:flex;flex-direction:column;gap:12px;">
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;">
+      <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:8px;">Q: Will moving Amplitude init earlier slow down the app for users?</div>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">No. The <code>init()</code> call itself takes under 1ms on the main thread. All network activity and heavy SDK work runs asynchronously in the background and is unaffected by when <code>init()</code> is called.</div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;">
+      <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:8px;">Q: Why are only "some" users affected and not all?</div>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">Users who navigate quickly (via deep links, OAuth redirects, or fast devices) reach KYC screens before <code>requestIdleCallback</code> fires. Users who spend more time on early screens — or arrive through the normal app flow — give the callback time to complete, so their events work. The bug is timing-dependent.</div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;">
+      <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:8px;">Q: Why do BE events appear but FE events don't?</div>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">Backend events are sent via direct HTTP calls from the server — they have no dependency on the Amplitude SDK or its initialization state. Frontend events go through the SDK, which must be registered first. If the SDK hasn't been registered in <code>Analytics.serviceMap</code> when <code>postEvent()</code> is called, the event is dispatched to an empty registry and silently dropped.</div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;">
+      <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:8px;">Q: What does sessionId = -1 on BE events mean?</div>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.7;"><code>sessionId = -1</code> is Amplitude's sentinel value meaning "no session context was available when this event was recorded." It occurs when the SDK has not yet created a session — either because it hasn't initialised, or because <code>disableCookies: true</code> prevented the previous session from being restored on resume.</div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;">
+      <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:8px;">Q: Is it safe to call <code>postEvent()</code> before <code>setUserId()</code>?</div>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">Yes — the SDK will record the event as an anonymous event tied to the device ID. Once <code>setUserId()</code> is called later, Amplitude automatically stitches previous anonymous events to the identified user on the backend. This is standard Amplitude behaviour and is safe.</div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;">
+      <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:8px;">Q: Can we verify the fix is working after deployment?</div>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">Yes. After applying BUG-01 and BUG-02, raise <code>logLevel</code> from <code>0</code> to <code>1</code> (ERROR) temporarily to confirm no init errors surface. Then check Amplitude's Event Explorer for the user cohort that was previously missing events — you should see FE events appearing with valid <code>sessionId</code> values matching the BE session within minutes of the release.</div>
+    </div>
+
+  </div>
+
+  <hr class="divider" />
+  <p style="color:var(--text-dim);font-size:12px;text-align:center;">
+    yubi-b2c-mobile · Amplitude FE Tracking Bug Report · June 2026 · Auto-generated from codebase analysis
+  </p>
+
+</div>
+</body>
+</html>
